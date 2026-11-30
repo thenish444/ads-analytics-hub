@@ -1,17 +1,19 @@
 {
   "name": "ads-analytics-hub",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -21,6 +23,10 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
-  }
+  },
+  "description": "Self-hosted ads analytics dashboard: Meta Ads, Google Ads, AppsFlyer, Singular, Mixpanel and HubSpot in one drill-down view.",
+  "license": "MIT",
+  "author": "Danish Ansari (https://ansaridanish.com)"
 }

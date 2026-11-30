@@ -1,0 +1,10 @@
+# Ads Analytics Hub
+
+> Free, open-source, self-hosted marketing analytics dashboard (Next.js). Connects Meta Ads, Google Ads, AppsFlyer, Singular, Mixpanel and HubSpot, plus CSV import for any CRM, and drills down from campaign to ad group to ad/creative.
+
+- Metrics: spend, impressions, clicks, CTR, CPC, platform conversions and ROAS, MMP installs, CPI and revenue, Mixpanel events, CRM leads, cost per lead, deals and CRM ROAS.
+- Joins outcomes to ads by ID, then by name; unmatched rows are shown, not hidden.
+- Keys stay on the user's own server; optional password protection; no database.
+- Deploy: Vercel, Docker or any Node host.
+- License: MIT. Author: Danish Ansari (https://ansaridanish.com).
+- Source: https://github.com/thenish444/ads-analytics-hub
