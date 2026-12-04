@@ -1,5 +1,6 @@
 import type { AttributionRow } from '../types';
 import { chunkDates, ConnectorError, fetchJson, list, num, parseCsv, pick, sleep, str } from '../util';
+import { env } from '../hosted';
 
 /* ---------------------------------------------------------------- AppsFlyer */
 
@@ -9,7 +10,7 @@ import { chunkDates, ConnectorError, fetchJson, list, num, parseCsv, pick, sleep
  * Env: APPSFLYER_API_TOKEN (V2), APPSFLYER_APP_IDS (comma-separated),
  * optional APPSFLYER_EXTRA_KPIS (extra Master API KPIs, comma-separated).
  */
-export const appsflyerConfigured = () => Boolean(process.env.APPSFLYER_API_TOKEN && process.env.APPSFLYER_APP_IDS);
+export const appsflyerConfigured = () => Boolean(env('APPSFLYER_API_TOKEN') && env('APPSFLYER_APP_IDS'));
 
 const AF_CHANNELS: Record<string, string> = {
   'facebook ads': 'Meta', 'googleadwords_int': 'Google Ads', 'tiktokglobal_int': 'TikTok', 'snapchat_int': 'Snapchat',
@@ -47,11 +48,11 @@ function toRecords(body: unknown): Record<string, unknown>[] {
 }
 
 export async function fetchAppsflyer(from: string, to: string): Promise<AttributionRow[]> {
-  const token = process.env.APPSFLYER_API_TOKEN!;
-  const host = process.env.APPSFLYER_HOST || 'hq1.appsflyer.com';
-  const extra = list(process.env.APPSFLYER_EXTRA_KPIS);
+  const token = env('APPSFLYER_API_TOKEN');
+  const host = env('APPSFLYER_HOST') || 'hq1.appsflyer.com';
+  const extra = list(env('APPSFLYER_EXTRA_KPIS'));
   const out: AttributionRow[] = [];
-  for (const app of list(process.env.APPSFLYER_APP_IDS)) {
+  for (const app of list(env('APPSFLYER_APP_IDS'))) {
     for (const [f, t] of chunkDates(from, to, 31)) {
       const params = new URLSearchParams({
         from: f, to: t, format: 'json',
@@ -82,7 +83,7 @@ export async function fetchAppsflyer(from: string, to: string): Promise<Attribut
  * Singular Reporting API (async reports).
  * Env: SINGULAR_API_KEY, optional SINGULAR_DIMENSIONS, SINGULAR_METRICS.
  */
-export const singularConfigured = () => Boolean(process.env.SINGULAR_API_KEY);
+export const singularConfigured = () => Boolean(env('SINGULAR_API_KEY'));
 
 export function parseSingular(records: Record<string, unknown>[]): AttributionRow[] {
   return records.map((r) => ({
@@ -100,9 +101,9 @@ export function parseSingular(records: Record<string, unknown>[]): AttributionRo
 }
 
 export async function fetchSingular(from: string, to: string): Promise<AttributionRow[]> {
-  const key = process.env.SINGULAR_API_KEY!;
-  const dimensions = process.env.SINGULAR_DIMENSIONS || 'source,adn_campaign_name,adn_campaign_id,adn_sub_campaign_name,adn_sub_campaign_id';
-  const metrics = process.env.SINGULAR_METRICS || 'custom_installs,revenue';
+  const key = env('SINGULAR_API_KEY');
+  const dimensions = env('SINGULAR_DIMENSIONS') || 'source,adn_campaign_name,adn_campaign_id,adn_sub_campaign_name,adn_sub_campaign_id';
+  const metrics = env('SINGULAR_METRICS') || 'custom_installs,revenue';
   const out: AttributionRow[] = [];
   for (const [f, t] of chunkDates(from, to, 30)) {
     const body = new URLSearchParams({ start_date: f, end_date: t, format: 'json', dimensions, metrics, time_breakdown: 'all' });

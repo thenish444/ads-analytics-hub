@@ -1,5 +1,6 @@
 import type { PlatformRow } from '../types';
 import { fetchJson, list, num } from '../util';
+import { env } from '../hosted';
 
 /**
  * Google Ads API (REST, GAQL via searchStream).
@@ -8,17 +9,17 @@ import { fetchJson, list, num } from '../util';
  * optional GOOGLE_ADS_LOGIN_CUSTOMER_ID (manager account) and GOOGLE_ADS_API_VERSION.
  */
 export const googleConfigured = () =>
-  Boolean(process.env.GOOGLE_ADS_DEVELOPER_TOKEN && process.env.GOOGLE_ADS_CLIENT_ID && process.env.GOOGLE_ADS_CLIENT_SECRET && process.env.GOOGLE_ADS_REFRESH_TOKEN && process.env.GOOGLE_ADS_CUSTOMER_IDS);
+  Boolean(env('GOOGLE_ADS_DEVELOPER_TOKEN') && env('GOOGLE_ADS_CLIENT_ID') && env('GOOGLE_ADS_CLIENT_SECRET') && env('GOOGLE_ADS_REFRESH_TOKEN') && env('GOOGLE_ADS_CUSTOMER_IDS'));
 
-const version = () => process.env.GOOGLE_ADS_API_VERSION || 'v26';
+const version = () => env('GOOGLE_ADS_API_VERSION') || 'v26';
 const digits = (s: string) => s.replace(/\D/g, '');
 
 let tokenCache: { token: string; exp: number } | null = null;
 async function accessToken(): Promise<string> {
   if (tokenCache && tokenCache.exp > Date.now() + 60_000) return tokenCache.token;
   const body = new URLSearchParams({
-    client_id: process.env.GOOGLE_ADS_CLIENT_ID!, client_secret: process.env.GOOGLE_ADS_CLIENT_SECRET!,
-    refresh_token: process.env.GOOGLE_ADS_REFRESH_TOKEN!, grant_type: 'refresh_token',
+    client_id: env('GOOGLE_ADS_CLIENT_ID'), client_secret: env('GOOGLE_ADS_CLIENT_SECRET'),
+    refresh_token: env('GOOGLE_ADS_REFRESH_TOKEN'), grant_type: 'refresh_token',
   });
   const r = await fetchJson<{ access_token: string; expires_in: number }>('https://oauth2.googleapis.com/token', { method: 'POST', body, label: 'Google sign-in' });
   tokenCache = { token: r.access_token, exp: Date.now() + r.expires_in * 1000 };
@@ -29,10 +30,10 @@ async function accessToken(): Promise<string> {
 async function gaql(customerId: string, query: string): Promise<any[]> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${await accessToken()}`,
-    'developer-token': process.env.GOOGLE_ADS_DEVELOPER_TOKEN!,
+    'developer-token': env('GOOGLE_ADS_DEVELOPER_TOKEN'),
     'Content-Type': 'application/json',
   };
-  if (process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) headers['login-customer-id'] = digits(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID);
+  if (env('GOOGLE_ADS_LOGIN_CUSTOMER_ID')) headers['login-customer-id'] = digits(env('GOOGLE_ADS_LOGIN_CUSTOMER_ID'));
   const res = await fetchJson<any[]>(`https://googleads.googleapis.com/${version()}/customers/${customerId}/googleAds:searchStream`, {
     method: 'POST', headers, body: JSON.stringify({ query }), label: `Google Ads ${customerId}`,
   });
@@ -121,7 +122,7 @@ export async function fetchGoogle(from: string, to: string): Promise<{ rows: Pla
   const where = `segments.date BETWEEN '${from}' AND '${to}'`;
   const rows: PlatformRow[] = [];
   let currency: string | undefined;
-  for (const raw of list(process.env.GOOGLE_ADS_CUSTOMER_IDS)) {
+  for (const raw of list(env('GOOGLE_ADS_CUSTOMER_IDS'))) {
     const id = digits(raw);
     const [campaigns, ads, assetGroups] = await Promise.all([
       gaql(id, `SELECT customer.descriptive_name, customer.currency_code, campaign.id, campaign.name, campaign.advertising_channel_type, ${METRICS} FROM campaign WHERE ${where} AND metrics.impressions > 0`),

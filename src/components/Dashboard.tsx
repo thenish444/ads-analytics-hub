@@ -20,7 +20,7 @@ function actionLabel(a: string) {
   return META_ACTION_LABELS[a] || a.replace(/^offsite_conversion\.(fb_pixel_)?/, '').replace(/^onsite_conversion\./, '').replace(/_/g, ' ');
 }
 
-export default function Dashboard({ passwordSet, demo }: { passwordSet: boolean; demo: boolean }) {
+export default function Dashboard({ passwordSet, demo, keysUrl = '' }: { passwordSet: boolean; demo: boolean; keysUrl?: string }) {
   const [preset, setPreset] = useState<Preset>('7d');
   const [range, setRange] = useState(() => presetRange('7d'));
   const [data, setData] = useState<ReportResponse | null>(null);
@@ -167,7 +167,7 @@ export default function Dashboard({ passwordSet, demo }: { passwordSet: boolean;
               </>
             )}
             <button type="button" className="btn btn-secondary !min-h-[40px]" onClick={() => setNonce((n) => n + 1)} disabled={loading}>{loading ? 'Loading…' : 'Refresh'}</button>
-            {passwordSet && <button type="button" className="btn btn-secondary !min-h-[40px]" onClick={async () => { await fetch('/api/logout', { method: 'POST' }); router.replace('/login'); router.refresh(); }}>Sign out</button>}
+            {passwordSet && !keysUrl && <button type="button" className="btn btn-secondary !min-h-[40px]" onClick={async () => { await fetch('/api/logout', { method: 'POST' }); router.replace('/login'); router.refresh(); }}>Sign out</button>}
           </div>
         </div>
       </header>
@@ -175,7 +175,7 @@ export default function Dashboard({ passwordSet, demo }: { passwordSet: boolean;
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-6">
         {demo && (
           <p className="mb-4 rounded-xl border border-line-strong bg-signal-soft px-4 py-3 text-[15px]">
-            You&apos;re looking at <strong>sample data</strong>. Add your API keys to <code className="font-mono text-sm">.env</code> and restart to see your own accounts. <a className="text-signal underline-offset-2 hover:underline" href={`${BRAND.repoUrl}#connect-your-accounts`} target="_blank" rel="noreferrer">Setup guide</a>
+            You&apos;re looking at <strong>sample data</strong>. {keysUrl ? <>To see your own accounts, <a className="font-semibold text-signal underline" href={`${keysUrl}#meta`}>connect Meta or Google Ads in Your keys</a>, then reload this page.</> : <>Add your API keys to <code className="font-mono text-sm">.env</code> and restart to see your own accounts.</>} <a className="text-signal underline-offset-2 hover:underline" href={`${BRAND.repoUrl}#connect-your-accounts`} target="_blank" rel="noreferrer">Setup guide</a>
           </p>
         )}
         {!passwordSet && !demo && (
@@ -194,7 +194,7 @@ export default function Dashboard({ passwordSet, demo }: { passwordSet: boolean;
           <ul className="mb-5 space-y-2">
             {(showStatus ? data.connectors : errors).map((c) => (
               <li key={c.id} className={`rounded-lg px-3 py-2 text-[14px] ${c.state === 'error' ? 'bg-bad/10 text-bad' : 'bg-inset text-ink-2'}`}>
-                <strong>{c.name}:</strong> {c.state === 'off' ? 'not connected. Add its keys to .env.' : c.state === 'ok' ? `connected${c.rows !== undefined ? `, ${c.rows} rows` : ''}. ${c.message || ''}` : c.message}
+                <strong>{c.name}:</strong> {c.state === 'off' ? (keysUrl ? 'not connected. Add it in Your keys.' : 'not connected. Add its keys to .env.') : c.state === 'ok' ? `connected${c.rows !== undefined ? `, ${c.rows} rows` : ''}. ${c.message || ''}` : c.message}
               </li>
             ))}
           </ul>

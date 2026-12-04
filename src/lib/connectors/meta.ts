@@ -1,13 +1,14 @@
 import type { Creative, PlatformRow } from '../types';
 import { fetchJson, list, num } from '../util';
+import { env } from '../hosted';
 
 /**
  * Meta (Facebook and Instagram) Marketing API.
  * Env: META_ACCESS_TOKEN, META_AD_ACCOUNT_IDS (comma-separated), optional META_API_VERSION.
  */
-export const metaConfigured = () => Boolean(process.env.META_ACCESS_TOKEN && process.env.META_AD_ACCOUNT_IDS);
+export const metaConfigured = () => Boolean(env('META_ACCESS_TOKEN') && env('META_AD_ACCOUNT_IDS'));
 
-const version = () => process.env.META_API_VERSION || 'v26.0';
+const version = () => env('META_API_VERSION') || 'v26.0';
 const base = () => `https://graph.facebook.com/${version()}`;
 
 type Insight = {
@@ -69,8 +70,8 @@ async function creatives(adIds: string[], token: string): Promise<Map<string, Cr
 }
 
 export async function fetchMeta(from: string, to: string): Promise<{ rows: PlatformRow[]; currency?: string }> {
-  const token = process.env.META_ACCESS_TOKEN!;
-  const accounts = list(process.env.META_AD_ACCOUNT_IDS).map((a) => (a.startsWith('act_') ? a : `act_${a}`));
+  const token = env('META_ACCESS_TOKEN');
+  const accounts = list(env('META_AD_ACCOUNT_IDS')).map((a) => (a.startsWith('act_') ? a : `act_${a}`));
   const rows: PlatformRow[] = [];
   let currency: string | undefined;
   for (const act of accounts) {

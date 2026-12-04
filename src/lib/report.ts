@@ -5,6 +5,7 @@ import { fetchMeta, metaConfigured } from './connectors/meta';
 import { fetchGoogle, googleConfigured } from './connectors/google';
 import { appsflyerConfigured, fetchAppsflyer, fetchSingular, singularConfigured } from './connectors/mmp';
 import { fetchHubspot, fetchMixpanel, hubspotConfigured, mixpanelConfigured } from './connectors/product';
+import { currentUserCtx, env } from './hosted';
 
 type Platform = { id: string; name: string; on: () => boolean; run: (f: string, t: string) => Promise<{ rows: PlatformRow[]; currency?: string }> };
 type Attr = { id: string; name: string; on: () => boolean; run: (f: string, t: string) => Promise<AttributionRow[]> };
@@ -21,21 +22,27 @@ const ATTRIBUTION: Attr[] = [
 ];
 
 export const anyConnector = () => [...PLATFORMS, ...ATTRIBUTION].some((c) => c.on());
-export const demoMode = () => process.env.DEMO_MODE === 'true' || !anyConnector();
+export const demoMode = () => env('DEMO_MODE') === 'true' || !anyConnector();
+
+function keyFingerprint() {
+  const k = currentUserCtx()?.keys || {};
+  return Object.keys(k).sort().map((n) => `${n}:${k[n].length}:${k[n].slice(-4)}`).join(',');
+}
 
 const cache = new Map<string, { at: number; data: ReportResponse }>();
-const TTL = Number(process.env.CACHE_MINUTES || 15) * 60_000;
+const TTL = () => Number(env('CACHE_MINUTES') || 15) * 60_000;
 
 export async function getReport(from: string, to: string, refresh = false): Promise<ReportResponse> {
   if (demoMode()) return demoReport(from, to);
-  const key = `${from}|${to}`;
+  // Per user in hosted mode, and per set of keys, so a changed key never serves an old report.
+  const key = `${currentUserCtx()?.uid || ''}|${keyFingerprint()}|${from}|${to}`;
   const hit = cache.get(key);
-  if (!refresh && hit && Date.now() - hit.at < TTL) return hit.data;
+  if (!refresh && hit && Date.now() - hit.at < TTL()) return hit.data;
 
   const connectors: ConnectorStatus[] = [];
   const platform: PlatformRow[] = [];
   const attribution: AttributionRow[] = [];
-  let currency = process.env.CURRENCY;
+  let currency: string | undefined = env('CURRENCY') || undefined;
 
   await Promise.all([
     ...PLATFORMS.map(async (c) => {

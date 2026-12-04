@@ -1,5 +1,6 @@
 import type { AttributionRow } from '../types';
 import { ConnectorError, fetchJson, list, num, str } from '../util';
+import { env } from '../hosted';
 
 /* ---------------------------------------------------------------- Mixpanel */
 
@@ -10,7 +11,7 @@ import { ConnectorError, fetchJson, list, num, str } from '../util';
  * optional MIXPANEL_REGION (us | eu | in), MIXPANEL_CAMPAIGN_PROPERTY (default utm_campaign).
  */
 export const mixpanelConfigured = () =>
-  Boolean(process.env.MIXPANEL_PROJECT_ID && process.env.MIXPANEL_SERVICE_ACCOUNT_USERNAME && process.env.MIXPANEL_SERVICE_ACCOUNT_SECRET && process.env.MIXPANEL_EVENTS);
+  Boolean(env('MIXPANEL_PROJECT_ID') && env('MIXPANEL_SERVICE_ACCOUNT_USERNAME') && env('MIXPANEL_SERVICE_ACCOUNT_SECRET') && env('MIXPANEL_EVENTS'));
 
 const MP_HOST: Record<string, string> = { us: 'mixpanel.com', eu: 'eu.mixpanel.com', in: 'in.mixpanel.com' };
 
@@ -24,13 +25,13 @@ export function parseMixpanel(event: string, body: { data?: { values?: Record<st
 }
 
 export async function fetchMixpanel(from: string, to: string): Promise<AttributionRow[]> {
-  const host = MP_HOST[(process.env.MIXPANEL_REGION || 'us').toLowerCase()] || MP_HOST.us;
-  const prop = process.env.MIXPANEL_CAMPAIGN_PROPERTY || 'utm_campaign';
-  const auth = 'Basic ' + Buffer.from(`${process.env.MIXPANEL_SERVICE_ACCOUNT_USERNAME}:${process.env.MIXPANEL_SERVICE_ACCOUNT_SECRET}`).toString('base64');
+  const host = MP_HOST[(env('MIXPANEL_REGION') || 'us').toLowerCase()] || MP_HOST.us;
+  const prop = env('MIXPANEL_CAMPAIGN_PROPERTY') || 'utm_campaign';
+  const auth = 'Basic ' + Buffer.from(`${env('MIXPANEL_SERVICE_ACCOUNT_USERNAME')}:${env('MIXPANEL_SERVICE_ACCOUNT_SECRET')}`).toString('base64');
   const out: AttributionRow[] = [];
-  for (const event of list(process.env.MIXPANEL_EVENTS)) {
+  for (const event of list(env('MIXPANEL_EVENTS'))) {
     const params = new URLSearchParams({
-      project_id: process.env.MIXPANEL_PROJECT_ID!, event, from_date: from, to_date: to,
+      project_id: env('MIXPANEL_PROJECT_ID'), event, from_date: from, to_date: to,
       on: `properties["${prop}"]`, unit: 'day', type: 'general', limit: '10000',
     });
     const body = await fetchJson<{ data?: { values?: Record<string, Record<string, number>> } }>(`https://${host}/api/query/segmentation?${params}`, {
@@ -49,7 +50,7 @@ export async function fetchMixpanel(from: string, to: string): Promise<Attributi
  * optional HUBSPOT_CONTACT_CAMPAIGN_PROPERTY (default hs_analytics_source_data_2),
  * HUBSPOT_CONTACT_AD_PROPERTY (e.g. utm_content), HUBSPOT_DEAL_CAMPAIGN_PROPERTY (e.g. utm_campaign on deals).
  */
-export const hubspotConfigured = () => Boolean(process.env.HUBSPOT_TOKEN);
+export const hubspotConfigured = () => Boolean(env('HUBSPOT_TOKEN'));
 
 type HsPage = { results: { properties: Record<string, string | null> }[]; paging?: { next?: { after?: string } }; total?: number };
 
@@ -60,7 +61,7 @@ async function hsSearch(object: 'contacts' | 'deals', filters: unknown[], proper
   do {
     const page: HsPage = await fetchJson<HsPage>(`https://api.hubapi.com/crm/v3/objects/${object}/search`, {
       method: 'POST', label: `HubSpot ${object}`,
-      headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${env('HUBSPOT_TOKEN')}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ filterGroups: [{ filters }], properties, limit: 200, ...(after ? { after } : {}) }),
     });
     total = page.total || 0;
@@ -73,9 +74,9 @@ async function hsSearch(object: 'contacts' | 'deals', filters: unknown[], proper
 export async function fetchHubspot(from: string, to: string): Promise<AttributionRow[]> {
   const start = String(new Date(from + 'T00:00:00Z').getTime());
   const end = String(new Date(to + 'T23:59:59Z').getTime());
-  const cProp = process.env.HUBSPOT_CONTACT_CAMPAIGN_PROPERTY || 'hs_analytics_source_data_2';
-  const adProp = process.env.HUBSPOT_CONTACT_AD_PROPERTY;
-  const dProp = process.env.HUBSPOT_DEAL_CAMPAIGN_PROPERTY;
+  const cProp = env('HUBSPOT_CONTACT_CAMPAIGN_PROPERTY') || 'hs_analytics_source_data_2';
+  const adProp = env('HUBSPOT_CONTACT_AD_PROPERTY');
+  const dProp = env('HUBSPOT_DEAL_CAMPAIGN_PROPERTY');
   const out: AttributionRow[] = [];
 
   const contacts = await hsSearch('contacts', [{ propertyName: 'createdate', operator: 'BETWEEN', value: start, highValue: end }], [cProp, ...(adProp ? [adProp] : []), 'hs_analytics_source']);
