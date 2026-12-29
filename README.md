@@ -1,10 +1,19 @@
 # Ads Analytics Hub
 
+**See all your ad results in one place.**
+
+For performance marketers tired of jumping between Meta, Google and analytics tabs. One dashboard from campaign down to creative, so you can see what is spending, what is converting and what to fix.
+
+**Before installing:** read the tool page at https://ansaridanish.com/tools/ads-analytics-hub and check which accounts you want to connect. You will need your own ad account access.
+
+By [Mohd Danish](https://ansaridanish.com), Head of Performance Marketing. Free and open source, MIT licence.
+
+
 **A free, open-source, self-hosted marketing dashboard that puts Meta Ads, Google Ads, your MMP (AppsFlyer or Singular), Mixpanel and your CRM (HubSpot or any CSV export) in one table, so you can drill down from campaign to ad group to individual creative.**
 
 See spend, clicks and platform conversions next to MMP installs, product events and CRM revenue for the same campaign, without exporting spreadsheets or paying for a BI seat. You host it, you hold the keys, and your data never passes through anyone else's server.
 
-**[About the tool →](https://ansaridanish.com/tools/ads-analytics-hub)** · Built by [Danish Ansari](https://ansaridanish.com)
+**[About the tool →](https://ansaridanish.com/tools/ads-analytics-hub)** · Built by [Mohd Danish](https://ansaridanish.com)
 
 ---
 
@@ -143,4 +152,4 @@ The code is organised as follows:
 
 ## License
 
-[MIT](LICENSE) © Danish Ansari
+[MIT](LICENSE) © Mohd Danish
